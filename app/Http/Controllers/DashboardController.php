@@ -16,16 +16,15 @@ class DashboardController extends Controller
 
         $transactions = $mosque->transactions();
 
-        $totalIncome = (clone $transactions)
+        $totalIncome = (int) (clone $transactions)
             ->where('type', 'income')
             ->sum('amount');
 
-        $totalExpense = (clone $transactions)
+        $totalExpense = (int) (clone $transactions)
             ->where('type', 'expense')
             ->sum('amount');
 
-        // Sementara saldo awal diasumsikan nol.
-        $openingBalance = 0;
+        $openingBalance = $mosque->opening_balance;
 
         $monthlyTransactions = collect(range(5, 0))
             ->map(function ($monthsAgo) use ($mosque) {
@@ -33,17 +32,15 @@ class DashboardController extends Controller
                 $month = $date->format('Y-m');
 
                 $transactions = $mosque->transactions()
-                    ->whereBetween('transaction_date', [
-                        $date->toDateString(),
-                        $date->copy()->endOfMonth()->toDateString(),
-                    ]);
+                    ->where('transaction_date', '>=', $date->toDateString())
+                    ->where('transaction_date', '<', $date->copy()->addMonth()->toDateString());
 
                 return [
                     'month' => $month,
-                    'income' => (clone $transactions)
+                    'income' => (int) (clone $transactions)
                         ->where('type', 'income')
                         ->sum('amount'),
-                    'expense' => (clone $transactions)
+                    'expense' => (int) (clone $transactions)
                         ->where('type', 'expense')
                         ->sum('amount'),
                 ];
